@@ -1,4 +1,86 @@
 --------------------------------------------------------------------------------
+shmuel 2026-12-16 12:20:04+02:00 - build 6767
+
+1. Minor refactoring.
+
+--------------------------------------------------------------------------------
+shmuel 2026-12-16 11:48:49+02:00 - build 6766
+
+1. Correction of 6752: reverse regex search when cursor is beyond EOL.
+
+--------------------------------------------------------------------------------
+drkns 2026-12-11 17:44:12+00:00 - build 6765
+
+1. Add UUIDs to all color pickers.
+
+2. Add hotkeys to far:regex and far:error.
+
+3. Improve regex exception messages.
+
+4. Add 'Go to' button to far:regex.
+
+--------------------------------------------------------------------------------
+yjh 2026-12-10 21:13:23+03:00 - build 6764
+
+1. SQlite v3.55.0
+
+--------------------------------------------------------------------------------
+drkns 2026-12-10 17:28:19+00:00 - build 6763
+
+1. Continue 6762.
+
+--------------------------------------------------------------------------------
+drkns 2026-12-08 23:58:04+00:00 - build 6762
+
+1. gh-1145: Filters menu: too wide first column broke column dividers between custom filters and file types.
+
+--------------------------------------------------------------------------------
+drkns 2026-12-01 18:12:16+00:00 - build 6761
+
+1. Add more reparse tags.
+
+2. Update help.
+
+3. Add UUIDs to color picker, far:regex, far:error.
+
+4. Adjust combobox flags in a few places.
+
+5. Move hardcoded UI strings to lng.
+
+--------------------------------------------------------------------------------
+drkns 2026-11-29 09:55:30+00:00 - build 6760
+
+1. Rework tree panel and find folder
+  - Can now be turned on or off in options - tree settings
+  - All caches are now stored in local profile
+  - More compact cache format
+  - Performance optimizations, inspired by gh-1140
+  - Numerous bugs fixed.
+
+2. Refactoring.
+
+--------------------------------------------------------------------------------
+shmuel 2026-11-28 15:28:26+02:00 - build 6759
+
+1. MacroAPI: fix Editor.InsStr.
+
+--------------------------------------------------------------------------------
+drkns 2026-11-26 20:41:15+00:00 - build 6758
+
+1. gh-1142: Improvements to Text Search in Files.
+   Look for unaligned UTF-16 text as well.
+
+--------------------------------------------------------------------------------
+olegfedko 2026-10-13 17:00:00+03:00 - build 6757
+
+1. User menu items can be hidden by a "Show" condition:
+     * always
+     * has selection
+     * current is a file  (with an optional file mask)
+     * current is a folder (with an optional file mask)
+   Use Ctrl+H in the menu to show or hide filtered items.
+
+--------------------------------------------------------------------------------
 drkns 2026-11-21 21:18:03+00:00 - build 6756
 
 1. 0004118: ANSI escape sequences in background mess up interface.

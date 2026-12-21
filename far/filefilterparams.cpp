@@ -494,8 +494,9 @@ WARNING_POP()
 	}
 
 	const auto HotkeyStr = Hotkey? far::format(L"&{}. "sv, Hotkey) : bPanelType? L"   "s : L""s;
-	const auto NameAmpFix = Hotkey? 1 : visual_string_length(Name) - HiStrlen(Name);
-	const auto AlignedName = fit_to_left(string(Name), MaxNameSize + NameAmpFix);
+	const auto HotkeyVisualLength = HotkeyStr.empty()? 0 : 3;
+	const auto NameAmpFix = visual_string_length(Name) - HiStrlen(Name);
+	const auto AlignedName = fit_to_left(string(Name), MaxNameSize + NameAmpFix - HotkeyVisualLength);
 
 	return far::format(L"{1}{2} {0} {3} {4} {0} {5}"sv,
 			BoxSymbols[BS_V1],
@@ -914,7 +915,7 @@ bool FileFilterConfig(FileFilterParams& Filter, bool ColorConfig)
 		{ DI_TEXT,        {{5,  8 }, {8,  8 }}, DIF_RIGHTTEXT, msg(lng::MFileFilterSizeToSign), },
 		{ DI_EDIT,        {{10, 8 }, {20, 8 }}, DIF_NONE, },
 		{ DI_CHECKBOX,    {{24, 6 }, {0,  6 }}, DIF_AUTOMATION, msg(lng::MFileFilterDate), },
-		{ DI_COMBOBOX,    {{24, 7 }, {38, 7 }}, DIF_DROPDOWNLIST | DIF_LISTNOAMPERSAND, },
+		{ DI_COMBOBOX,    {{24, 7 }, {38, 7 }}, DIF_DROPDOWNLIST | DIF_LISTWRAPMODE | DIF_LISTNOAMPERSAND, },
 		{ DI_CHECKBOX,    {{24, 8 }, {0,  8 }}, DIF_NONE, msg(lng::MFileFilterDateRelative), },
 		{ DI_TEXT,        {{41, 7 }, {44, 7 }}, DIF_RIGHTTEXT, msg(lng::MFileFilterDateBeforeSign), },
 		{ DI_FIXEDIT,     {{47, 7 }, {57, 7 }}, DIF_MASKEDIT, },
@@ -926,7 +927,7 @@ bool FileFilterConfig(FileFilterParams& Filter, bool ColorConfig)
 		{ DI_FIXEDIT,     {{59, 8 }, {74, 8 }}, DIF_MASKEDIT, },
 		{ DI_BUTTON,      {{0,  6 }, {0,  6 }}, DIF_BTNNOCLOSE, msg(lng::MFileFilterCurrent), },
 		{ DI_BUTTON,      {{0,  6 }, {66, 6 }}, DIF_BTNNOCLOSE, msg(lng::MFileFilterBlank), },
-		{ DI_CHECKBOX,    {{68, 6 }, {74, 6 }}, DIF_NONE, L"UTC"sv, },
+		{ DI_CHECKBOX,    {{68, 6 }, {74, 6 }}, DIF_NONE, msg(lng::MFileFilterUTC), },
 		{ DI_TEXT,        {{-1, 9 }, {0,  9 }}, DIF_SEPARATOR, },
 		{ DI_VTEXT,       {{22, 5 }, {22, 9 }}, DIF_SEPARATORUSER, },
 		{ DI_CHECKBOX,    {{5,  10}, {0,  10}}, DIF_AUTOMATION, msg(lng::MFileFilterAttr)},

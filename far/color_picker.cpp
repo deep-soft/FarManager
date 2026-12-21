@@ -49,6 +49,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "global.hpp"
 #include "strmix.hpp"
 #include "console.hpp"
+#include "uuids.far.dialogs.hpp"
 
 // Platform:
 
@@ -616,8 +617,8 @@ static bool pick_color_single(colors::single_color& Color, std::array<COLORREF, 
 		DlgHeight = static_cast<int>(ColorDlg[scd::border].Y2) + 2;
 
 	Dlg->SetPosition({ -1, -1, DlgWidth, DlgHeight });
-
 	Dlg->SetHelp(L"ColorPicker"sv);
+	Dlg->SetId(ColorPicker16Id);
 	Dlg->Process();
 
 	switch (Dlg->GetExitCode())
@@ -789,8 +790,8 @@ bool GetColorDialog(FarColor& Color, bool const bCentered, const FarColor* const
 		{ DI_CHECKBOX,    {{StyleX, StyleY+9 }, {0, StyleY+9 }}, DIF_NONE, msg(lng::MSetColorStyleInverse), },
 		{ DI_CHECKBOX,    {{StyleX, StyleY+10}, {0, StyleY+10}}, DIF_NONE, msg(lng::MSetColorStyleInvisible), },
 		{ DI_TEXT,        {{StyleX, StyleY+11}, {0, StyleY+11}}, DIF_NONE, msg(lng::MSetColorStyleUnderline), },
-		{ DI_COMBOBOX,    {{StyleX, StyleY+12}, {51,StyleY+12}}, DIF_DROPDOWNLIST, },
-		{ DI_BUTTON,      {{54,     StyleY+12}, {0,StyleY+12}}, DIF_BTNNOCLOSE, L"..."sv, },
+		{ DI_COMBOBOX,    {{StyleX, StyleY+12}, {51,StyleY+12}}, DIF_DROPDOWNLIST | DIF_LISTWRAPMODE | DIF_LISTAUTOHIGHLIGHT, },
+		{ DI_BUTTON,      {{54,     StyleY+12}, {0,StyleY+12}}, DIF_BTNNOCLOSE, msg(lng::MSetColorStyleUnderlineMore), },
 
 		{ DI_TEXT,        {{SampleX,  SampleY+0}, {SampleX+SampleW, SampleY+0}}, DIF_NONE, msg(lng::MSetColorSample), },
 		{ DI_TEXT,        {{SampleX,  SampleY+1}, {SampleX+SampleW, SampleY+1}}, DIF_NONE, msg(lng::MSetColorSample), },
@@ -910,6 +911,7 @@ bool GetColorDialog(FarColor& Color, bool const bCentered, const FarColor* const
 	}
 
 	Dlg->SetHelp(L"ColorPicker"sv);
+	Dlg->SetId(ColorPickerId);
 	Dlg->Process();
 
 	switch (Dlg->GetExitCode())

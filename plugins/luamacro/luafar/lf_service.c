@@ -2114,19 +2114,23 @@ static int far_XLat(lua_State *L)
 
 static int far_FormatFileSize(lua_State *L)
 {
-	uint64_t Size = (uint64_t) luaL_checknumber(L, 1);
-	int Width = (int)luaL_checkinteger(L, 2);
-	if (abs(Width) > 10000)
+	uint64_t Size = (uint64_t)luaL_checknumber(L, 1);
+	lua_Integer Width = luaL_checkinteger(L, 2);
+	if (Width < -10000 || Width > 10000)
 		return luaL_error(L, "the 'Width' argument exceeds 10000");
 
-	flags_t Flags = OptFlags(L, 3, 0) & ~FFFS_MINSIZEINDEX_MASK;
-	Flags |= luaL_optinteger(L, 4, 0) & FFFS_MINSIZEINDEX_MASK;
+	flags_t Flags = OptFlags(L, 3, 0) & ~(flags_t)FFFS_MINSIZEINDEX_MASK;
+	Flags |= (flags_t)luaL_optinteger(L, 4, 0) & FFFS_MINSIZEINDEX_MASK;
 
 	TPluginData *pd = GetPluginData(L);
-	size_t bufsize = pd->FSF->FormatFileSize(Size, Width, Flags, NULL, 0);
-	wchar_t *buf = (wchar_t*) lua_newuserdata(L, bufsize*sizeof(wchar_t));
+	size_t bufsize = pd->FSF->FormatFileSize(Size, (int)Width, Flags, NULL, 0);
+	if (bufsize == 0) {
+		lua_pushliteral(L, "");
+		return 1;
+	}
 
-	pd->FSF->FormatFileSize(Size, Width, Flags, buf, bufsize);
+	wchar_t *buf = (wchar_t*)lua_newuserdata(L, bufsize * sizeof(wchar_t));
+	pd->FSF->FormatFileSize(Size, (int)Width, Flags, buf, bufsize);
 	push_utf8_string(L, buf, -1);
 	return 1;
 }
@@ -2163,8 +2167,6 @@ static int far_Timer(lua_State *L)
 	lua_rawseti(L, -2, 1);
 
 	TTimerData *td = (TTimerData*)lua_newuserdata(L, sizeof(TTimerData));
-	luaL_getmetatable(L, TYPE_TIMER);
-	lua_setmetatable(L, -2);
 	lua_pushvalue(L, -1);
 	lua_rawseti(L, -3, 2);                  // place the userdata at [2]
 
@@ -2186,7 +2188,11 @@ static int far_Timer(lua_State *L)
 	HANDLE hQueue = GetLuaStateTimerQueue(L);
 
 	if (hQueue && CreateTimerQueueTimer(&td->hTimer,hQueue,TimerCallback,td,td->interval,td->interval,WT_EXECUTEDEFAULT))
+	{
+		luaL_getmetatable(L, TYPE_TIMER);
+		lua_setmetatable(L, -2);
 		return 1;
+	}
 
 	luaL_unref(L, LUA_REGISTRYINDEX, td->tabRef);
 	return lua_pushnil(L), 1;
@@ -2212,7 +2218,7 @@ static int timer_Close(lua_State *L)
 		td->needClose = TRUE;
 		HANDLE hQueue = GetLuaStateTimerQueue(L);
 		if (hQueue)
-			DeleteTimerQueueTimer(hQueue, td->hTimer, NULL);
+			DeleteTimerQueueTimer(hQueue, td->hTimer, INVALID_HANDLE_VALUE);
 		TSynchroData* sd = CreateSynchroData(SYNCHRO_TIMER_UNREF, 0, td);
 		td->Info->AdvControl(td->PluginGuid, ACTL_SYNCHRO, 0, sd);
 	}
@@ -2227,7 +2233,7 @@ static int timer_gc(lua_State *L)
 		td->needClose = TRUE;
 		HANDLE hQueue = GetLuaStateTimerQueue(L);
 		if (hQueue)
-			DeleteTimerQueueTimer(hQueue, td->hTimer, NULL);
+			DeleteTimerQueueTimer(hQueue, td->hTimer, INVALID_HANDLE_VALUE);
 	}
 	return 0;
 }
@@ -2257,8 +2263,13 @@ static int timer_index(lua_State *L)
 		lua_pushinteger(L, td->interval);
 	else if (!strcmp(method, "OnTimer"))
 	{
-		lua_rawgeti(L, LUA_REGISTRYINDEX, td->tabRef);
-		lua_rawgeti(L, -1, 1);
+		if (td->tabRef != LUA_NOREF)
+		{
+			lua_rawgeti(L, LUA_REGISTRYINDEX, td->tabRef);
+			lua_rawgeti(L, -1, 1);
+		}
+		else
+			lua_pushnil(L);
 	}
 	else if (!strcmp(method, "Closed"))
 		lua_pushboolean(L, td->needClose);

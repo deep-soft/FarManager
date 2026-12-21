@@ -1042,7 +1042,7 @@ private:
     }
     set_list_pos(level_ctrl_id, level_sel);
 
-    std::wstring method = options.method.empty() && options.arc_type == c_7z ? c_methods[0].value : options.method;
+    std::wstring method = options.method.empty() && options.arc_type == c_7z ? c_methods[1].value : options.method;
     unsigned method_sel = 0;
     const auto& codecs = ArcAPI::codecs();
     for (unsigned i = 0; i < ARRAYSIZE(c_methods)+codecs.size(); ++i) {
@@ -1117,12 +1117,11 @@ private:
         arc_type = main_formats[param1 - main_formats_ctrl_id];
         arc_levels('g');
         if (arc_type != prev_arc_type) {
-          unsigned method_sel = get_list_pos(method_ctrl_id);
-          if (method_sel == 3 && arc_type == c_7z) {
-            set_list_pos(method_ctrl_id, 0); // Deflate -> LZMA
+          if (arc_type == c_7z) {
+            set_list_pos(method_ctrl_id, 1); // LZMA2
           }
-          else if (method_sel == 0 && arc_type == c_zip) {
-            set_list_pos(method_ctrl_id, 3); // LZMA -> Deflate
+          else if (arc_type == c_zip) {
+            set_list_pos(method_ctrl_id, 3); // Deflate
           }
         }
         set_control_state();
@@ -1390,7 +1389,7 @@ public:
     spacer(2);
 
     label(Far::get_msg(MSG_UPDATE_DLG_METHOD));
-    std::wstring method = m_options.method.empty() && m_options.arc_type == c_7z? c_methods[0].value : m_options.method;
+    std::wstring method = m_options.method.empty() && m_options.arc_type == c_7z? c_methods[1].value : m_options.method;
     std::vector<std::wstring> method_names;
     const auto sizeMethods = ARRAYSIZE(c_methods) + ArcAPI::Count7zCodecs();
     method_names.reserve(sizeMethods);
@@ -1567,7 +1566,14 @@ public:
     selected_str(selected_str)
   {}
 
-  bool show() {
+  MultiSelectDialog(const std::wstring& title, const std::wstring& items_str) :
+    Far::Dialog(title, &c_multi_select_dialog_guid, 1),
+    read_only{true},
+    items_str(items_str),
+    selected_str(this->items_str)
+  {}
+
+  bool show(const bool sort = true) {
     struct ItemCompare {
       bool operator()(const std::wstring& a, const std::wstring& b) const {
         return upcase(a) < upcase(b);
@@ -1576,20 +1582,21 @@ public:
 
     std::set<std::wstring, ItemCompare> selected_items;
     if (!read_only) {
-      std::list<std::wstring> split_selected_str = split(selected_str, L',');
+      std::list<std::wstring> split_selected_str = split(selected_str, L",;"sv);
       selected_items.insert(split_selected_str.cbegin(), split_selected_str.cend());
     }
 
-    std::list<std::wstring> split_items_str = split(items_str, L',');
+    std::list<std::wstring> split_items_str = split(items_str, L",;"sv);
     m_items.assign(split_items_str.cbegin(), split_items_str.cend());
-    std::sort(m_items.begin(), m_items.end(), ItemCompare());
+    if (sort)
+      std::sort(m_items.begin(), m_items.end(), ItemCompare());
     if (m_items.empty())
       return false;
     std::vector<size_t> col_widths = estimate_column_widths(m_items);
     first_item_ctrl_id = -1;
     for (unsigned i = 0; i < m_items.size(); ++i) {
       unsigned col_index = i % col_widths.size();
-      unsigned ctrl_id = check_box(m_items[i], read_only ? true : selected_items.count(m_items[i]) != 0, read_only ? DIF_DISABLE : 0);
+      unsigned ctrl_id = read_only? label(m_items[i]) : check_box(m_items[i], selected_items.contains(m_items[i]));
       if (first_item_ctrl_id == -1)
         first_item_ctrl_id = ctrl_id;
       if (col_index != col_widths.size() - 1) {
@@ -1678,15 +1685,14 @@ private:
       }
     }
     else if (msg == DN_BTNCLICK) {
-      std::wstring unused;
       auto lib_iter = format_btn_map.find(param1);
       if (lib_iter != format_btn_map.end()) {
-        MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_FORMATS), get_formats(lib_iter->second),unused).show();
+        MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_FORMATS), get_formats(lib_iter->second)).show();
       }
       else {
         lib_iter = mask_btn_map.find(param1);
         if (lib_iter != mask_btn_map.end()) {
-          MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_MASKS), get_masks(lib_iter->second),unused).show();
+          MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_MASKS), get_masks(lib_iter->second)).show();
         }
       }
     }
@@ -1730,10 +1736,10 @@ public:
   }
 };
 
-static size_t llen(const std::wstring& label, int add)
+static size_t llen(const std::wstring& label)
 {
-  size_t len = label.length() + add;
-  if (label.find(L'&') != std::wstring::npos)
+  size_t len = label.length();
+  if (label.find(L'&') != std::wstring::npos) // BUGBUG this is wrong
     --len;
   return len;
 }
@@ -1741,7 +1747,7 @@ static size_t llen(const std::wstring& label, int add)
 class SettingsDialog: public Far::Dialog {
 private:
   enum {
-    c_client_xs = 60
+    c_client_xs = 70
   };
 
   PluginSettings& settings;
@@ -1749,28 +1755,36 @@ private:
   int handle_create_ctrl_id{};
   int handle_commands_ctrl_id{};
   int own_panel_view_mode_ctrl_id{};
-  int oemCP_ctrl_id{};
-  int ansiCP_ctrl_id{};
-  int saveCPs_ctrl_id{};
+  //---------------------------------------
   int use_include_masks_ctrl_id{};
   int edit_include_masks_ctrl_id{};
   int include_masks_ctrl_id{};
-  int use_exclude_masks_ctrl_id{};
-  int edit_exclude_masks_ctrl_id{};
-  int pgdn_masks_ctrl_id{};
-  int exclude_masks_ctrl_id{};
   int generate_masks_ctrl_id{};
   int default_masks_ctrl_id{};
+
+  int use_exclude_masks_ctrl_id{};
+  int edit_exclude_masks_ctrl_id{};
+  int exclude_masks_ctrl_id{};
+
+  int pgdn_masks_ctrl_id{};
+  //---------------------------------------
   int use_enabled_formats_ctrl_id{};
   int edit_enabled_formats_ctrl_id{};
   int enabled_formats_ctrl_id{};
+
   int use_disabled_formats_ctrl_id{};
   int edit_disabled_formats_ctrl_id{};
   int disabled_formats_ctrl_id{};
+
   int pgdn_formats_ctrl_id{};
-  int lib_info_ctrl_id{};
+  //---------------------------------------
+  int oemCP_ctrl_id{};
+  int ansiCP_ctrl_id{};
+  int saveCPs_ctrl_id{};
+  //---------------------------------------
   int ok_ctrl_id{};
   int cancel_ctrl_id{};
+  int lib_info_ctrl_id{};
 
   intptr_t dialog_proc(intptr_t msg, intptr_t param1, void* param2) override {
     if ((msg == DN_CLOSE) && (param1 >= 0) && (param1 != cancel_ctrl_id)) {
@@ -1794,6 +1808,8 @@ private:
     else if (msg == DN_INITDIALOG) {
       enable(include_masks_ctrl_id, settings.use_include_masks);
       enable(edit_include_masks_ctrl_id, settings.use_include_masks && !settings.include_masks.empty());
+      enable(generate_masks_ctrl_id, settings.use_include_masks);
+      enable(default_masks_ctrl_id, settings.use_include_masks);
       enable(exclude_masks_ctrl_id, settings.use_exclude_masks);
       enable(edit_exclude_masks_ctrl_id, settings.use_exclude_masks && !settings.exclude_masks.empty());
       enable(enabled_formats_ctrl_id, settings.use_enabled_formats);
@@ -1804,10 +1820,12 @@ private:
     else if (msg == DN_BTNCLICK && param1 == use_include_masks_ctrl_id) {
       enable(include_masks_ctrl_id, param2 != nullptr);
       enable(edit_include_masks_ctrl_id, param2 != nullptr);
+      enable(generate_masks_ctrl_id, param2 != nullptr);
+      enable(default_masks_ctrl_id, param2 != nullptr);
     }
     else if (msg == DN_BTNCLICK && param1 == edit_include_masks_ctrl_id) {
       std::wstring include_masks = get_text(include_masks_ctrl_id);
-      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_INCLUDE_MASKS), include_masks, include_masks).show()) {
+      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_INCLUDE_MASKS), include_masks, include_masks).show(false)) {
         set_text(include_masks_ctrl_id, include_masks);
         set_focus(include_masks_ctrl_id);
       }
@@ -1821,7 +1839,7 @@ private:
     }
     else if (msg == DN_BTNCLICK && param1 == edit_exclude_masks_ctrl_id) {
       std::wstring exclude_masks = get_text(exclude_masks_ctrl_id);
-      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_EXCLUDE_MASKS), exclude_masks, exclude_masks).show()) {
+      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_EXCLUDE_MASKS), exclude_masks, exclude_masks).show(false)) {
         set_text(exclude_masks_ctrl_id, exclude_masks);
         set_focus(exclude_masks_ctrl_id);
       }
@@ -1904,47 +1922,43 @@ public:
   }
 
   bool show() {
-    std::wstring box1 = Far::get_msg(MSG_SETTINGS_DLG_HANDLE_CREATE);
-    std::wstring box2 = Far::get_msg(MSG_SETTINGS_DLG_HANDLE_COMMANDS);
-    std::wstring box3 = Far::get_msg(MSG_SETTINGS_DLG_OWN_PANEL_VIEW_MODE);
-    handle_create_ctrl_id = check_box(box1, settings.handle_create);
+    std::wstring cb_create = Far::get_msg(MSG_SETTINGS_DLG_HANDLE_CREATE);
+    std::wstring cb_commands = Far::get_msg(MSG_SETTINGS_DLG_HANDLE_COMMANDS);
+    std::wstring cb_panelmode = Far::get_msg(MSG_SETTINGS_DLG_OWN_PANEL_VIEW_MODE);
+
+    std::wstring cp_label_oem = Far::get_msg(MSG_SETTINGS_DLG_OEM_CODEPAGE);
+    std::wstring cp_label_ansi = Far::get_msg(MSG_SETTINGS_DLG_ANSI_CODEPAGE);
+    std::wstring cp_label_save = Far::get_msg(MSG_SETTINGS_DLG_SAVE_CODEPAGE);
+
+    const size_t
+      cp_label_oem_size = llen(cp_label_oem),
+      cp_label_ansi_size = llen(cp_label_ansi),
+      cp_label_save_size = llen(cp_label_save),
+      edit1_size = 5,
+      edit2_size = 5,
+      checkbox_extra = 4;
+
+    const auto cp_total = cp_label_oem_size + 1 + edit1_size + cp_label_ansi_size + 1 + edit2_size + checkbox_extra + cp_label_save_size;
+    const auto width = std::max({ llen(cb_create) + checkbox_extra, llen(cb_commands) + checkbox_extra, llen(cb_panelmode) + checkbox_extra, cp_total + 2, size_t(c_client_xs) });
+
+    handle_create_ctrl_id = check_box(cb_create, settings.handle_create);
     new_line();
-    handle_commands_ctrl_id = check_box(box2, settings.handle_commands);
+    handle_commands_ctrl_id = check_box(cb_commands, settings.handle_commands);
     new_line();
-    own_panel_view_mode_ctrl_id = check_box(box3, settings.own_panel_view_mode);
-    new_line();
-    separator();
-    new_line();
-    std::wstring label1 = Far::get_msg(MSG_SETTINGS_DLG_OEM_CODEPAGE);
-    std::wstring label2 = Far::get_msg(MSG_SETTINGS_DLG_ANSI_CODEPAGE);
-    std::wstring label3 = Far::get_msg(MSG_SETTINGS_DLG_SAVE_CODEPAGE);
-    label(label1);
-    std::wstring tmp1 = settings.oemCP ? uint_to_str(settings.oemCP) : std::wstring();
-    oemCP_ctrl_id = edit_box(tmp1, 5);
-    auto total = llen(label1,5) + llen(label2,5) + llen(label3,4);
-    auto width = std::max(std::max(std::max(std::max(llen(box1,4), llen(box2,4)), llen(box3,4)), total+2), size_t(c_client_xs));
-    auto space = (width - total) / 2;
-    pad(llen(label1,5) + space);
-    label(label2);
-    std::wstring tmp2 = settings.ansiCP ? uint_to_str(settings.ansiCP) : std::wstring();
-    ansiCP_ctrl_id = edit_box(tmp2, 5);
-    pad(width - llen(label3,4));
-    saveCPs_ctrl_id = check_box(label3, settings.saveCP);
-    new_line();
-    separator();
+    own_panel_view_mode_ctrl_id = check_box(cb_panelmode, settings.own_panel_view_mode);
     new_line();
 
-    label(Far::get_msg(MSG_SETTINGS_DLG_USE_INCLUDE_MASKS));
-    spacer(1);
-    use_include_masks_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_ACTIVE), settings.use_include_masks);
+    separator(Far::get_msg(MSG_SETTINGS_DLG_MASKS));
+    new_line();
+    use_include_masks_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_USE_INCLUDE_MASKS), settings.use_include_masks);
     spacer(1);
     edit_include_masks_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_EDIT), DIF_BTNNOCLOSE);
+    generate_masks_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_GENERATE_MASKS), DIF_BTNNOCLOSE);
+    default_masks_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_DEFAULT_MASKS), DIF_BTNNOCLOSE);
     new_line();
     include_masks_ctrl_id = edit_box(settings.include_masks, width);
     new_line();
-    label(Far::get_msg(MSG_SETTINGS_DLG_USE_EXCLUDE_MASKS));
-    spacer(1);
-    use_exclude_masks_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_ACTIVE), settings.use_exclude_masks);
+    use_exclude_masks_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_USE_EXCLUDE_MASKS), settings.use_exclude_masks);
     spacer(1);
     edit_exclude_masks_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_EDIT), DIF_BTNNOCLOSE);
     new_line();
@@ -1952,24 +1966,16 @@ public:
     new_line();
     pgdn_masks_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_PGDN_MASKS), settings.pgdn_masks);
     new_line();
-    generate_masks_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_GENERATE_MASKS), DIF_BTNNOCLOSE);
-    spacer(1);
-    default_masks_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_DEFAULT_MASKS), DIF_BTNNOCLOSE);
-    new_line();
-    separator();
-    new_line();
 
-    label(Far::get_msg(MSG_SETTINGS_DLG_USE_ENABLED_FORMATS));
-    spacer(1);
-    use_enabled_formats_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_ACTIVE), settings.use_enabled_formats);
+    separator(Far::get_msg(MSG_SETTINGS_DLG_FORMATS));
+    new_line();
+    use_enabled_formats_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_USE_ENABLED_FORMATS), settings.use_enabled_formats);
     spacer(1);
     edit_enabled_formats_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_EDIT), DIF_BTNNOCLOSE);
     new_line();
     enabled_formats_ctrl_id = edit_box(settings.enabled_formats, width);
     new_line();
-    label(Far::get_msg(MSG_SETTINGS_DLG_USE_DISABLED_FORMATS));
-    spacer(1);
-    use_disabled_formats_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_ACTIVE), settings.use_disabled_formats);
+    use_disabled_formats_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_USE_DISABLED_FORMATS), settings.use_disabled_formats);
     spacer(1);
     edit_disabled_formats_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_EDIT), DIF_BTNNOCLOSE);
     new_line();
@@ -1977,16 +1983,27 @@ public:
     new_line();
     pgdn_formats_ctrl_id = check_box(Far::get_msg(MSG_SETTINGS_DLG_PGDN_FORMATS), settings.pgdn_formats);
     new_line();
-    separator();
+
+    separator(Far::get_msg(MSG_SETTINGS_DLG_CODEPAGE));
+    new_line();
+    label(cp_label_oem);
+    spacer(1);
+    std::wstring tmp1 = settings.oemCP ? uint_to_str(settings.oemCP) : std::wstring();
+    oemCP_ctrl_id = edit_box(tmp1, 5);
+    pad(cp_label_oem_size + 1 + 5 + (width - cp_total) / 2);
+    label(cp_label_ansi);
+    spacer(1);
+    std::wstring tmp2 = settings.ansiCP ? uint_to_str(settings.ansiCP) : std::wstring();
+    ansiCP_ctrl_id = edit_box(tmp2, 5);
+    pad(width - llen(cp_label_save) - checkbox_extra);
+    saveCPs_ctrl_id = check_box(cp_label_save, settings.saveCP);
     new_line();
 
-    lib_info_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_LIB_INFO), DIF_BTNNOCLOSE);
-    new_line();
     separator();
     new_line();
-
     ok_ctrl_id = def_button(Far::get_msg(MSG_BUTTON_OK), DIF_CENTERGROUP);
     cancel_ctrl_id = button(Far::get_msg(MSG_BUTTON_CANCEL), DIF_CENTERGROUP);
+    lib_info_ctrl_id = button(Far::get_msg(MSG_SETTINGS_DLG_LIB_INFO), DIF_CENTERGROUP | DIF_BTNNOCLOSE);
     new_line();
 
     intptr_t item = Far::Dialog::show();

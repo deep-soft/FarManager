@@ -3262,7 +3262,7 @@ void FarMacroApi::panelitemFunc() const
 	{
 		const auto treeItem = Tree->GetItem(Index);
 		if (treeItem && !TypeInfo)
-			return PushValue(treeItem->strName);
+			return PushValue(*treeItem);
 	}
 	else if (const auto fileList = std::dynamic_pointer_cast<FileList>(SelPanel))
 	{
@@ -3637,9 +3637,11 @@ void FarMacroApi::editorinsstrFunc() const
 
 	auto Params = parseParams(2);
 	auto& S = Params[0];
-	const auto& Line = Params[1];
+	auto& Line = Params[1];
 
-	if (!Line.isNumber())
+	if (Line.isUnknown())
+		Line = -1;
+	else if (!Line.isNumber())
 		return PushValue(0);
 
 	if (S.isUnknown())

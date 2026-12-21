@@ -1190,14 +1190,10 @@ $ #Panel Strom#
 V módu stromu můžete rychle měnit adresáře a provádět souborové
 operace.
 
- Far ukádá informace o adresářové struktůře do souboru s názvem #tree3.far#,
-do kořenového adresáře každé jednotky. Pro jednotky určené pouze pro čtení
-jsou tyto informace uloženy ve skrytém adresáři Tree.Cache v adresáři s Far.exe. The tree3.far
-file doesn't exist by default. It will be automatically created after the first
-use of the #Tree Panel# or the #Find Folder# command. If that file exists, Far
-updates it with the changes to the tree structure it is aware of. If such
-changes were made outside of Far and Tree.far is no longer current, it can be
-refreshed by pressing #Ctrl+R#.
+ Far ukládá mezipaměť stromu adresářů do složky #tree.cache# v místním profilu.
+Mezipaměť se vytvoří při prvním použití panelu stromu nebo hledání adresáře,
+pokud je dosažen minimální počet adresářů. Far aktualizuje známé změny;
+změny mimo Far lze načíst pomocí #Ctrl+R#. Starší verze používají vlastní mezipaměť.
 
  Nejrychleji můžete najít požadovaný adresáře pomocí #rychlého hledání#.
 Stiskněte klávesu Alt a pište název adresáře, dokud není požadovaný adresář
@@ -1555,7 +1551,8 @@ $ #Menu Příkazy#
  #Upr. menu uživatele#  Umožňuje upravit hlavní nebo lokání
                       ~uživatelské menu~@UserMenu@.
                       Můžete stisknout Ins pro vložení, Del pro
-                      smazání a F4 pro úpravu záznamu.
+                      smazání, Ctrl+H pro zobrazení filtrovaných položek
+                      a F4 pro úpravu záznamu.
 
  #Závislosti souborů#   Zobrazí seznam ~závislosti souborů~@FileAssoc@.
                       Můžete stisknout Ins pro vložení, Del pro
@@ -1588,8 +1585,6 @@ $ #Menu Nastavení#
  #Nastavení Panelů#     Zobrazuje dialog ~nastavení panelů~@PanelSettings@.
 
  #Tree settings#         Shows ~Tree settings~@TreeSettings@ dialog.
-                       Available only if ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       parameter in ~far:config~@FarConfig@ is set to “false.”
 
  #Nastavení Rozhraní#   Zobrazuje dialog ~nastavení rozhraní~@InterfSettings@.
 
@@ -2248,11 +2243,17 @@ přiřazenou danému příkazu.
 podmenu, nebo položku v menu můžete klávesou Ins. Upravit existující
 podmenu, nebo položku v menu můžete klávesou F4. Pokud chcete menu upravovat
 v podobě textového souboru stiskněte  Alt+F4.
+ Stiskněte #Ctrl+H# pro zobrazení položek menu skrytých polem "Zobrazit".
 
  V uživatelském menu je možné použít jako zkratkové klávesy číslice,
 písmena a funkční klávezy (#F1#…#F24#). Pokud jsou použity  #F1# nebo #F4#, je
 jejich původní funkce v menu potlačena. Nicméně, můžete pro úpravu menu
 použít #Shift+F4#.
+
+ Pole #Zobrazit# zobrazí položku menu pouze tehdy, když je v aktuální
+situaci vhodná: #Vždy#, #Existuje výběr#, #Aktuální je soubor# nebo #Aktuální je složka#.
+Pro poslední dvě lze zadat volitelnou ~masku souboru~@FileMasks@; položka se
+zobrazí, pouze pokud název objektu pod kurzorem odpovídá masce.
 
  Když tvoříte, nebo upravujet položku v menu, měli byste zadat horkou
 klávesu, pro rychlý přístup k položce, popis položky, který bude v menu
@@ -2603,12 +2604,24 @@ Pressing #Enter# on this item opens ~Change drive menu~@DriveDlg@.
 
 @TreeSettings
 $ #Tree settings#
+ #Povoleno#
+ Povoluje nebo zakazuje všechny operace se stromem složek:
+
+ - ^<wrap>Režim ~panelu stromu~@TreePanel@ v ~levé a pravé nabídce~@LeftRightMenu@;
+ - Přepínání panelu stromu klávesovou zkratkou (#Ctrl+T#);
+ - Příkaz ~Hledat složku~@FindFolder@ na panelu (#Alt+F10#);
+ - Operace se stromem složek v dialogu ~kopírování, přesunu a přejmenování~@CopyFiles@
+(#F10#, #Alt+F10# a #Shift+F10#).
+
+ Pokud je volba vypnutá, existující soubory mezipaměti stromu složek se při
+vytváření, mazání nebo přejmenování složek neaktualizují.
+
  #Automaticky měnit adresář#
  Pokud je povolen, mění pohybující se kurzor v ~panelu strom~@TreePanel@will adresář v druhém panelu.
 Pokud není povolen, musíte pro změnu adresáře ze stromu stisknout #Enter#.
 
- #Minimum number of folders#
- The minimal number of folders on the disk for which folder tree cache file #tree3.far# will be created.
+ #Minimální počet adresářů#
+ Minimální počet adresářů na disku, při kterém bude vytvořena mezipaměť stromu adresářů.
 
 
 @InterfSettings
@@ -4726,10 +4739,8 @@ název cíle obsahuje tyto znaky, musí být uzavřen v úvozovkách.
  Pokud si přejete před kopírováním vytvořit cílovou složku, ukončete
 název zpětným lomítkem.
 
- If ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-parameter in ~far:config~@FarConfig@ is set to “false,” you can use
-~Find folder~@FindFolder@ dialog to select the target path.
- The following shortcuts open the dialog with different pre-selected folders:
+ Pro výběr cílové cesty můžete použít dialog ~Hledat složku~@FindFolder@.
+Následující klávesové zkratky otevřou dialog s různými předvybranými složkami:
  - ^<wrap>#F10# provézt výběr adresáře z adresářového stromu aktivního panelu.
  - ^<wrap>#Alt+F10# provézt výběr adresáře z adresářového stromu pasivního panelu.
  - ^<wrap>#Shift+F10# umožňuje pro zadání cesty v kopírovacím dialogu otevřít adresářový strom. Ppokud
@@ -6890,29 +6901,6 @@ ANSI and OEM code pages are used.
  Example: #ANSI,OEM,65001#.
 
  Default value: empty string (ANSI and OEM code pages).
-
- This parameter can be changed via ~far:config~@FarConfig@ only.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- This Boolean parameter enables or disables all folder tree operations:
-
- - ^<wrap>~Tree panel~@TreePanel@ mode in
-~left and right menus~@LeftRightMenu@;
- - The toggle tree panel shortcut key (#Ctrl+T#);
- - ~Find folder~@FindFolder@ panel command (#Alt+F10#);
- - Folder tree operations in ~copy, move and rename~@CopyFiles@
-dialog (#F10#, #Alt+F10#, and #Shift+F10#).
-
- False - ^<wrap>Folder tree operations are #enabled#.
- True  - All folder tree operations are #disabled#.
-
- Note: If folder tree operations are disabled, folder tree cache files,
-even if already exist, are not updated when folders are created,
-deleted, or renamed.
-
- Default value: True (all folder tree operations are disabled).
 
  This parameter can be changed via ~far:config~@FarConfig@ only.
 
